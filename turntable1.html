@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎰 幸运大转盘 - 转一转赢₱200!</title>
+    <style>
+        /* ============================================
+           CSS 样式部分
+           ============================================ */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        :root {
+            /* 主题色（来自设计图分析） */
+            --bg-primary: #1b104b;      /* 深紫蓝背景 */
+            --bg-secondary: #33186a;     /* 紫色辅助 */
+            --gold-primary: #F5A238;    /* 金橙色 */
+            --gold-secondary: #F89D2F;  /* 明金色 */
+            --gold-tertiary: #EF9A41;   /* 暖金色 */
+            --text-white: #FFFFFF;
+            --text-gray: #B8B8B8;
+            
+            /* 转盘颜色（来自产品文档） */
+            --wheel-default: #F7B733;
+            --wheel-hover: #FFC94A;
+            --wheel-win: #FF8A00;
+            --wheel-gray: #7B6C9E;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', sans-serif;
+            background: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            color: var(--text-white);
+            overflow-x: hidden;
+        }
+        
+        /* ===== 顶部区域 ===== */
+        .header {
+            text-align: center;
+            padding: 20px 16px 10px;
+            background: linear-gradient(180deg, rgba(51, 24, 106, 0.8) 0%, transparent 100%);
+        }
+        
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            margin-bottom: 4px;
+        }
+        
+        .header p {
+            font-size: 0.85rem;
+            color: var(--gold-primary);
+        }
+        
+        /* ===== 余额展示区 ===== */
+        .balance-section {
+            margin: 16px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .balance-label {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            margin-bottom: 4px;
+        }
+        
+        .balance-amount {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gold-primary);
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+        
+        .balance-amount .symbol {
+            font-size: 1.2rem;
+        }
+        
+        .balance-tip {
+            font-size: 0.75rem;
+            color: var(--text-gray);
+            margin-top: 8px;
+        }
+        
+        .balance-tip span {
+            color: var(--gold-primary);
+        }
+        
+        /* ===== 阶梯奖励展示 ===== */
+        .rewards-section {
+            margin: 0 16px 16px;
+        }
+        
+        .rewards-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .rewards-title::before {
+            content: '🎁';
+        }
+        
+        .rewards-list {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            -webkit-overflow-scrolling: touch;
+            justify-content: flex-start;
+        }
+        
+        .reward-item {
+            flex-shrink: 0;
+            width: 88px;
+            min-height: 78px;
+            text-align: center;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 10px 6px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+        
+        .reward-item.claimed {
+            background: rgba(123, 108, 158, 0.3);
+            border-color: var(--wheel-gray);
+            opacity: 0.6;
+        }
+        
+        .reward-item.claimed .reward-amount {
+            text-decoration: line-through;
+            color: var(--wheel-gray);
+        }
+        
+        .reward-item.claimed .reward-total {
+            text-decoration: line-through;
+            color: var(--wheel-gray);
+        }
+
+        .reward-item.achieved {
+            background: linear-gradient(180deg, rgba(245, 162, 56, 0.22), rgba(245, 162, 56, 0.08));
+            border-color: rgba(245, 162, 56, 0.9);
+            box-shadow: 0 0 14px rgba(245, 162, 56, 0.22);
+        }
+        
+        .reward-item.current {
+            border-color: var(--gold-primary);
+            background: rgba(245, 162, 56, 0.15);
+        }
+
+        .reward-item.locked {
+            opacity: 0.55;
+        }
+        
+        .reward-item.last-segment {
+            border-color: var(--wheel-default);
+            position: relative;
+        }
+        
+        .reward-item.last-segment::after {
+            content: '?';
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 18px;
+            height: 18px;
+            background: var(--wheel-default);
+            color: var(--bg-primary);
+            border-radius: 50%;
+            font-size: 0.7rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .reward-amount {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--gold-primary);
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        
+        .reward-total {
+            font-size: 0.7rem;
+            color: var(--text-gray);
+            margin-top: 2px;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        
+        .reward-label {
+            font-size: 0.65rem;
+            color: var(--text-gray);
+            margin-top: 4px;
+        }
+        
+        /* ===== 转盘区域 ===== */
+        .wheel-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 16px;
+            position: relative;
+        }
+        
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+        }
+        
+        /* 指针 */
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            width: 30px;
+            height: 40px;
+        }
+        
+        .pointer::before {
+            content: '';
+            display: block;
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 35px solid var(--gold-primary);
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+        
+        /* 转盘 */
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            background: conic-gradient(
+                var(--wheel-default) 0deg 60deg,
+                var(--wheel-hover) 60deg 120deg,
+                var(--wheel-default) 120deg 180deg,
+                var(--wheel-hover) 180deg 240deg,
+                var(--wheel-default) 240deg 300deg,
+                var(--wheel-hover) 300deg 360deg
+            );
+            box-shadow: 
+                0 0 0 8px var(--bg-secondary),
+                0 0 0 12px var(--gold-primary),
+                0 0 30px rgba(245, 162, 56, 0.4);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+        }
+        
+        /* 转盘分割线 */
+        .wheel::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            transform: translate(-50%, -50%);
+            background: 
+                repeating-conic-gradient(
+                    from 0deg,
+                    transparent 0deg 59deg,
+                    rgba(255,255,255,0.3) 59deg 61deg
+                );
+            border-radius: 50%;
+        }
+        
+        /* 中心圆 */
+        .wheel-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-secondary) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.75rem;
+            color: var(--bg-primary);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 2;
+        }
+        
+        /* 奖品文字（围绕转盘） */
+        .prize-label {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--bg-primary);
+            text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+            transition: all 0.3s;
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        /* 已抽取的格子文字置灰 */
+        .prize-label.gray {
+            color: var(--wheel-gray) !important;
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+        
+        /* 每个格子的文字定位（6格，每格60度） */
+        .prize-label:nth-child(1) { transform: rotate(30deg) translateY(-105px) rotate(-30deg); }
+        .prize-label:nth-child(2) { transform: rotate(90deg) translateY(-105px) rotate(-90deg); }
+        .prize-label:nth-child(3) { transform: rotate(150deg) translateY(-105px) rotate(-150deg); }
+        .prize-label:nth-child(4) { transform: rotate(210deg) translateY(-105px) rotate(-210deg); }
+        .prize-label:nth-child(5) { transform: rotate(270deg) translateY(-105px) rotate(-270deg); }
+        .prize-label:nth-child(6) { transform: rotate(330deg) translateY(-105px) rotate(-330deg); }
+        
+        /* 格子置灰遮罩层 */
+        .segment-mask {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            display: none;
+        }
+        
+        /* 旋转中的发光效果 */
+        .wheel.spinning {
+            filter: brightness(1.1);
+            box-shadow: 
+                0 0 0 8px var(--bg-secondary),
+                0 0 0 12px var(--wheel-win),
+                0 0 50px rgba(255, 138, 0, 0.6);
+        }
+        
+        /* ===== 抽奖按钮 ===== */
+        .spin-btn {
+            margin-top: 24px;
+            width: 200px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-secondary) 100%);
+            border: none;
+            border-radius: 28px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--bg-primary);
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(245, 162, 56, 0.5);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .spin-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+        
+        .spin-btn:disabled {
+            background: linear-gradient(135deg, var(--wheel-gray) 0%, #5a4d7a 100%);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .spin-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .spin-btn:not(:disabled):hover::before {
+            left: 100%;
+        }
+        
+        .times-left {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: var(--text-gray);
+        }
+        
+        .times-left span {
+            color: var(--gold-primary);
+            font-weight: 700;
+        }
+        
+        /* ===== 邀请区域 ===== */
+        .invite-section {
+            margin: 24px 16px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px dashed rgba(245, 162, 56, 0.5);
+        }
+        
+        .invite-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .invite-title::before {
+            content: '📱';
+        }
+        
+        .invite-desc {
+            font-size: 0.8rem;
+            color: var(--text-gray);
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+        
+        .invite-btn {
+            width: 100%;
+            height: 48px;
+            background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-secondary) 100%);
+            border: none;
+            border-radius: 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--bg-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+        
+        .invite-btn:active {
+            transform: scale(0.98);
+        }
+        
+        /* ===== 规则说明 ===== */
+        .rules-btn {
+            display: block;
+            margin: 16px auto;
+            padding: 10px 24px;
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            color: var(--text-gray);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .rules-btn:hover {
+            border-color: var(--gold-primary);
+            color: var(--gold-primary);
+        }
+        
+        /* ===== 测试工具按钮 ===== */
+        .debug-btn {
+            display: block;
+            margin: 8px auto;
+            padding: 6px 16px;
+            background: rgba(255,255,255,0.05);
+            border: 1px dashed rgba(255,255,255,0.2);
+            border-radius: 16px;
+            color: var(--text-gray);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .debug-btn:hover {
+            border-color: #e53e3e;
+            color: #e53e3e;
+            background: rgba(229, 62, 62, 0.1);
+        }
+        
+        /* ===== 弹窗 ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            padding: 16px;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal {
+            background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 340px;
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.1);
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+        
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+        
+        .modal-title {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        
+        .modal-content {
+            font-size: 0.9rem;
+            line-height: 1.8;
+            color: var(--text-gray);
+        }
+        
+        .modal-content p {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        
+        .modal-content p span {
+            color: var(--gold-primary);
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        
+        .modal-btn {
+            width: 100%;
+            height: 48px;
+            border: none;
+            border-radius: 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 16px;
+            transition: all 0.3s;
+        }
+        
+        .modal-btn-primary {
+            background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-secondary) 100%);
+            color: var(--bg-primary);
+        }
+        
+        .modal-btn-secondary {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: var(--text-white);
+        }
+        
+        /* 结果弹窗 */
+        .result-icon {
+            text-align: center;
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+        
+        .result-amount {
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--gold-primary);
+            margin-bottom: 8px;
+        }
+        
+        .result-tip {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            margin-bottom: 16px;
+        }
+        
+        /* ===== 临门一脚提示 ===== */
+        .last-push {
+            display: none;
+            margin: 16px;
+            background: linear-gradient(135deg, rgba(245, 162, 56, 0.2) 0%, rgba(248, 157, 47, 0.1) 100%);
+            border: 1px solid var(--gold-primary);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+        
+        .last-push.active {
+            display: block;
+        }
+        
+        .last-push p {
+            font-size: 0.9rem;
+            color: var(--text-white);
+            margin-bottom: 8px;
+        }
+        
+        .last-push p span {
+            color: var(--gold-primary);
+            font-weight: 700;
+        }
+        
+        .last-push-btn {
+            padding: 8px 20px;
+            background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-secondary) 100%);
+            border: none;
+            border-radius: 20px;
+            color: var(--bg-primary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        
+        /* ===== 已提现状态 ===== */
+        .withdrawn-banner {
+            display: none;
+            margin: 16px;
+            background: linear-gradient(135deg, rgba(76, 175, 80, 0.2) 0%, rgba(76, 175, 80, 0.1) 100%);
+            border: 1px solid #4CAF50;
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+        
+        .withdrawn-banner.active {
+            display: block;
+        }
+        
+        .withdrawn-banner p {
+            font-size: 0.9rem;
+            color: #4CAF50;
+            font-weight: 600;
+        }
+        
+        /* ===== 底部 ===== */
+        .footer {
+            text-align: center;
+            padding: 20px 16px;
+            font-size: 0.75rem;
+            color: var(--text-gray);
+        }
+        
+        /* ===== 动画 ===== */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        
+        /* ===== 滚动条 ===== */
+        ::-webkit-scrollbar {
+            height: 4px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+            border-radius: 2px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--gold-primary);
+            border-radius: 2px;
+        }
+        
+        /* ===== 格子已抽取遮罩样式 ===== */
+        .gray-segment {
+            position: absolute;
+            top: 0;
+            width: 50%;
+            height: 50%;
+            background: var(--wheel-gray);
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <!-- ============================================
+         HTML 结构部分
+         ============================================ -->
+    
+    <!-- 顶部标题 -->
+    <div class="header">
+        <h1>🎰 幸运大转盘</h1>
+        <p>转一转赢取₱200现金!</p>
+    </div>
+    
+    <!-- 余额展示 -->
+    <div class="balance-section">
+        <div class="balance-label">我的收益</div>
+        <div class="balance-amount">
+            <span class="symbol">₱</span>
+            <span id="balance">0.00</span>
+        </div>
+        <div class="balance-tip">
+            最低提现: <span>₱200</span> · <span id="expireDays">14</span>天后过期
+        </div>
+    </div>
+    
+    <!-- 已提现横幅 -->
+    <div class="withdrawn-banner" id="withdrawnBanner">
+        <p>✅ 您已成功提现₱200!</p>
+    </div>
+    
+    <!-- 临门一脚提示（余额>=195显示） -->
+    <div class="last-push" id="lastPush">
+        <p>只差 <span id="lastPushAmount">5</span> 比索就能提现了!</p>
+        <p>邀请1位好友注册 → 立即获得₱200!</p>
+        <button class="last-push-btn" onclick="shareInvite()">📱 立即邀请</button>
+    </div>
+    
+    <!-- 阶梯奖励列表 -->
+    <div class="rewards-section">
+        <div class="rewards-title">我的奖励进度</div>
+        <div class="rewards-list" id="rewardsList">
+            <!-- JS 动态生成 -->
+        </div>
+    </div>
+    
+    <!-- 转盘区域 -->
+    <div class="wheel-section">
+        <div class="wheel-container">
+            <!-- 指针 -->
+            <div class="pointer"></div>
+            
+            <!-- 转盘 -->
+            <div class="wheel" id="wheel">
+                <div class="prize-label" data-index="0">₱80</div>
+                <div class="prize-label" data-index="1">₱50</div>
+                <div class="prize-label" data-index="2">₱30</div>
+                <div class="prize-label" data-index="3">₱20</div>
+                <div class="prize-label" data-index="4">₱10</div>
+                <div class="prize-label" data-index="5">₱5</div>
+                <!-- 格子置灰遮罩层 -->
+                <div class="segment-mask" id="segmentMask"></div>
+            </div>
+            
+            <!-- 中心圆 -->
+            <div class="wheel-center" onclick="shareInvite()">邀请
+好友</div>
+        </div>
+        
+        <!-- 抽奖按钮 -->
+        <button class="spin-btn" id="spinBtn" onclick="doSpin()">
+            立即抽奖
+        </button>
+        <div class="times-left">
+            剩余 <span id="remainTimes">0</span> 次机会
+        </div>
+    </div>
+    
+    <!-- 邀请区域 -->
+    <div class="invite-section">
+        <div class="invite-title">邀请好友赚更多</div>
+        <div class="invite-desc">
+            每邀请1位好友注册 = ₱10 + 1次抽奖机会<br>
+            好友授信通过 = 再得₱30
+        </div>
+        <button class="invite-btn" onclick="shareInvite()">
+            📲 分享邀请链接
+        </button>
+    </div>
+    
+    <!-- 规则按钮 -->
+    <button class="rules-btn" onclick="showRules()">
+        📜 查看活动规则
+    </button>
+    
+    <!-- 测试工具：清除数据重置 -->
+    <button class="debug-btn" onclick="resetForTest()">
+        🔄 清除数据重置（测试用）
+    </button>
+    
+    <!-- 底部 -->
+    <div class="footer">
+        收益14天有效期 · T+1到账
+    </div>
+    
+    <!-- 规则弹窗 -->
+    <div class="modal-overlay" id="rulesModal">
+        <div class="modal">
+            <div class="modal-title">活动规则</div>
+            <div class="modal-content">
+                <p><span>1.</span> 进入页面 → 免费获得₱80!</p>
+                <p><span>2.</span> 转动转盘 → 持续获得奖励!</p>
+                <p><span>3.</span> 邀请好友 → 最高获得₱200!</p>
+                <p><span>4.</span> 最低提现: ₱200</p>
+                <p><span>5.</span> 收益14天有效期!</p>
+            </div>
+            <button class="modal-btn modal-btn-primary" onclick="closeModal('rulesModal')">
+                我知道了
+            </button>
+        </div>
+    </div>
+    
+    <!-- 结果弹窗 -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal">
+            <div class="result-icon" id="resultIcon">🎉</div>
+            <div class="result-amount" id="resultAmount">+₱80</div>
+            <div class="result-tip" id="resultTip">恭喜获得此奖励!</div>
+            <button class="modal-btn modal-btn-primary" id="resultBtn1" onclick="closeModal('resultModal')">
+                太棒了!
+            </button>
+            <button class="modal-btn modal-btn-secondary" id="resultBtn2" style="display:none;" onclick="goWithdraw()">
+                立即提现 →
+            </button>
+        </div>
+    </div>
+    
+    <!-- 登录提示弹窗 -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal">
+            <div class="modal-title">🔐 请先登录</div>
+            <div class="modal-content" style="text-align:center;">
+                <p style="justify-content:center;">需要登录后才能参与活动哦~</p>
+            </div>
+            <button class="modal-btn modal-btn-primary" onclick="goLogin()">
+                去登录
+            </button>
+            <button class="modal-btn modal-btn-secondary" onclick="closeModal('loginModal')">
+                稍后再说
+            </button>
+        </div>
+    </div>
+    
+    <!-- ============================================
+         JavaScript 逻辑部分
+         ============================================ -->
+    <script>
+        // ==========================================
+        // 配置区域 - 活动规则参数（可修改）
+        // ==========================================
+        
+        const CONFIG = {
+            // 基础配置
+            MIN_WITHDRAW: 200,           // 最低提现金额
+            EXPIRE_DAYS: 14,             // 余额过期天数
+            LAST_PUSH_THRESHOLD: 195,    // 临门一脚阈值
+            DEFAULT_REMAIN_TIMES: 6,     // 默认抽奖机会
+            
+            // 转盘配置
+            WHEEL_SEGMENTS: 6,           // 转盘格子数
+            SPIN_DURATION: 4000,        // 旋转时长(ms)
+            EXTRA_ROTATIONS: 5,          // 额外旋转圈数
+            
+            // 后端接口预留地址（研发部署时填写）
+            API_LOGIN: '/api/login',
+            API_WHEEL_INFO: '/api/wheel/info',
+            API_WHEEL_DRAW: '/api/wheel/draw',
+            API_WHEEL_CLAIM: '/api/wheel/claim',
+            API_INVITE_SHARE: '/api/invite/share',
+            
+            // App 跳转预留（研发对接App时填写）
+            APP_LOGIN_PAGE: 'app://login',
+            APP_WITHDRAW_PAGE: 'app://withdraw',
+            STORAGE_KEY: 'luck_turntable_activity_state_v1',
+        };
+        
+        // 转盘奖品配置（序号对应转盘格子，从12点钟方向顺时针）
+        const PRIZES = [
+            { index: 0, amount: 80,  label: '₱80',  isFixed: true },
+            { index: 1, amount: 50,  label: '₱50',  isFixed: true },
+            { index: 2, amount: 30,  label: '₱30',  isFixed: true },
+            { index: 3, amount: 20,  label: '₱20',  isFixed: true },
+            { index: 4, amount: 10,  label: '₱10',  isFixed: true },
+            { index: 5, amount: 5,   label: '₱5',   isFixed: true },
+        ];
+
+        const PROGRESS_REWARDS = PRIZES
+            .map(prize => prize.amount)
+            .sort((a, b) => a - b);
+        
+        // ==========================================
+        // 状态管理
+        // ==========================================
+        
+        let state = {
+            isLogin: false,           // 是否登录
+            balance: 0,               // 当前余额
+            totalSpins: 0,            // 已抽次数（奖励进度）
+            remainTimes: 0,           // 剩余抽奖次数
+            isSpinning: false,        // 是否正在抽奖
+            claimedSegments: [],      // 已抽取的格子索引（用于置灰）
+            spinHistory: [],          // 抽奖历史（用于本地奖励进度）
+            isWithdrawn: false,       // 是否已提现（提现后全部置灰）
+            expireTime: null,         // 过期时间
+            wheelRotation: 0,         // 当前转盘角度
+        };
+        
+        // ==========================================
+        // 初始化
+        // ==========================================
+        
+        function init() {
+            // 本地数据优先，暂不走接口
+            loadLocalState();
+
+            // 检查登录状态
+            checkLoginStatus();
+
+            // 设置过期时间
+            if (!state.expireTime) {
+                setExpireTime();
+            }
+
+            restoreWheelRotation();
+            
+            // 更新UI
+            updateUI();
+            
+            // 页面可见性变化监听
+            document.addEventListener('visibilitychange', onVisibilityChange);
+        }
+        
+        // 检查登录状态
+        function checkLoginStatus() {
+            // 暂不走接口，默认登录；后续可替换为真实登录态
+            state.isLogin = true;
+            saveLocalState();
+        }
+        
+        // 设置过期时间
+        function setExpireTime() {
+            state.expireTime = new Date();
+            state.expireTime.setDate(state.expireTime.getDate() + CONFIG.EXPIRE_DAYS);
+            saveLocalState();
+        }
+
+        function getInitialState() {
+            return {
+                isLogin: true,
+                balance: 0,
+                totalSpins: 0,
+                remainTimes: CONFIG.DEFAULT_REMAIN_TIMES,
+                isSpinning: false,
+                claimedSegments: [],
+                spinHistory: [],
+                isWithdrawn: false,
+                expireTime: null,
+                wheelRotation: 0,
+            };
+        }
+
+        function loadLocalState() {
+            const defaults = getInitialState();
+
+            try {
+                const cached = localStorage.getItem(CONFIG.STORAGE_KEY);
+                if (!cached) {
+                    state = defaults;
+                    return;
+                }
+
+                const parsed = JSON.parse(cached);
+                const parsedExpireTime = parsed.expireTime ? new Date(parsed.expireTime) : null;
+                state = {
+                    ...defaults,
+                    ...parsed,
+                    isSpinning: false,
+                    balance: toNumber(parsed.balance, defaults.balance),
+                    totalSpins: toNumber(parsed.totalSpins, defaults.totalSpins),
+                    remainTimes: toNumber(parsed.remainTimes, defaults.remainTimes),
+                    claimedSegments: normalizeClaimedSegments(parsed.claimedSegments),
+                    spinHistory: normalizeSpinHistory(parsed.spinHistory),
+                    expireTime: parsedExpireTime && !Number.isNaN(parsedExpireTime.getTime()) ? parsedExpireTime : null,
+                    wheelRotation: toNumber(parsed.wheelRotation, defaults.wheelRotation),
+                };
+
+                if (!parsed.defaultRemainTimesVersion) {
+                    const usedTimes = Math.max(state.totalSpins, state.claimedSegments.length);
+                    const migratedRemainTimes = Math.max(0, CONFIG.DEFAULT_REMAIN_TIMES - usedTimes);
+                    state.remainTimes = Math.max(state.remainTimes, migratedRemainTimes);
+                }
+            } catch (error) {
+                console.log('读取本地活动数据失败，使用默认状态:', error);
+                state = defaults;
+            }
+        }
+
+        function saveLocalState() {
+            const data = {
+                ...state,
+                defaultRemainTimesVersion: 1,
+                isSpinning: false,
+                expireTime: state.expireTime ? new Date(state.expireTime).toISOString() : null,
+            };
+            try {
+                localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(data));
+            } catch (error) {
+                console.log('保存本地活动数据失败:', error);
+            }
+        }
+
+        function toNumber(value, fallback) {
+            const number = Number(value);
+            return Number.isFinite(number) ? number : fallback;
+        }
+
+        function normalizeClaimedSegments(value) {
+            if (!Array.isArray(value)) return [];
+            return [...new Set(value.map(Number))]
+                .filter(index => Number.isInteger(index) && index >= 0 && index < CONFIG.WHEEL_SEGMENTS);
+        }
+
+        function normalizeSpinHistory(value) {
+            if (!Array.isArray(value)) return [];
+            return value.map((item, index) => ({
+                drawNo: toNumber(item.drawNo, index + 1),
+                segmentIndex: toNumber(item.segmentIndex, -1),
+                amount: toNumber(item.amount, 0),
+                balanceAfter: toNumber(item.balanceAfter, 0),
+                createdAt: item.createdAt || new Date().toISOString(),
+            })).filter(item => item.segmentIndex >= 0 && item.amount > 0);
+        }
+
+        function restoreWheelRotation() {
+            const wheel = document.getElementById('wheel');
+            if (!wheel) return;
+            wheel.style.transition = 'none';
+            wheel.style.transform = `rotate(${state.wheelRotation || 0}deg)`;
+        }
+        
+        // ==========================================
+        // UI 渲染
+        // ==========================================
+        
+        // 渲染奖励进度（固定列出全部节点，按当前收益高亮）
+        function renderRewardsList() {
+            const container = document.getElementById('rewardsList');
+            let html = '';
+            let cumulative = 0;
+
+            PROGRESS_REWARDS.forEach((amount) => {
+                cumulative += amount;
+                const isAchieved = state.balance >= cumulative;
+                const previousTarget = cumulative - amount;
+                const isCurrent = !isAchieved && state.balance >= previousTarget && !state.isWithdrawn;
+                const itemClass = isAchieved ? 'achieved' : (isCurrent ? 'current' : 'locked');
+                const label = isAchieved ? '已达成' : (isCurrent ? '进行中' : '待达成');
+
+                html += `
+                    <div class="reward-item ${itemClass}">
+                        <div class="reward-amount">+₱${amount}</div>
+                        <div class="reward-total">累计₱${cumulative}</div>
+                        <div class="reward-label">${label}</div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 更新转盘格子置灰状态
+        function updateWheelGraySegments() {
+            const mask = document.getElementById('segmentMask');
+            const wheel = document.getElementById('wheel');
+            if (!wheel) return;
+
+            if (mask) {
+                mask.innerHTML = '';
+            }
+            
+            // 先清除所有格子的置灰样式
+            document.querySelectorAll('.prize-label').forEach(el => {
+                el.classList.remove('gray');
+            });
+
+            const graySegments = state.isWithdrawn
+                ? PRIZES.map(prize => prize.index)
+                : state.claimedSegments;
+
+            wheel.style.background = buildWheelBackground(graySegments);
+
+            graySegments.forEach(index => {
+                markPrizeLabelGray(index);
+            });
+        }
+
+        function buildWheelBackground(graySegments = []) {
+            const segmentAngle = 360 / CONFIG.WHEEL_SEGMENTS;
+            const baseParts = PRIZES.map(prize => {
+                const start = prize.index * segmentAngle;
+                const end = start + segmentAngle;
+                const color = prize.index % 2 === 0 ? 'var(--wheel-default)' : 'var(--wheel-hover)';
+
+                return `${color} ${start}deg ${end}deg`;
+            });
+
+            const overlayParts = PRIZES.map(prize => {
+                const start = prize.index * segmentAngle;
+                const end = start + segmentAngle;
+                const color = graySegments.includes(prize.index)
+                    ? 'rgba(123, 108, 158, 0.72)'
+                    : 'rgba(123, 108, 158, 0)';
+
+                return `${color} ${start}deg ${end}deg`;
+            });
+
+            return `conic-gradient(${overlayParts.join(', ')}), conic-gradient(${baseParts.join(', ')})`;
+        }
+        
+        // 标记指定格子文字为置灰
+        function markPrizeLabelGray(index) {
+            const label = document.querySelector(`.prize-label[data-index="${index}"]`);
+            if (label) {
+                label.classList.add('gray');
+            }
+        }
+        
+        // 添加单个格子置灰（旧遮罩方案保留，当前用转盘背景直接渲染）
+        function addGraySegment(container, segmentIndex) {
+            const angle = segmentIndex * 60 + 30;
+            const div = document.createElement('div');
+            div.className = 'gray-segment';
+            div.style.clipPath = `polygon(50% 50%, 50% 0%, ${getClipPoint(segmentIndex * 60 + 60)}% ${getClipPointY(segmentIndex * 60 + 60)}%, ${getClipPoint(segmentIndex * 60)}% ${getClipPointY(segmentIndex * 60)}%)`;
+            div.style.transformOrigin = 'center';
+            div.style.transform = `rotate(${angle}deg)`;
+            container.appendChild(div);
+        }
+        
+        // 计算clip-path顶点
+        function getClipPoint(angle) {
+            const rad = (angle - 90) * Math.PI / 180;
+            return 50 + 50 * Math.cos(rad);
+        }
+        
+        function getClipPointY(angle) {
+            const rad = (angle - 90) * Math.PI / 180;
+            return 50 + 50 * Math.sin(rad);
+        }
+        
+        // 更新全部UI
+        function updateUI() {
+            // 余额
+            document.getElementById('balance').textContent = state.balance.toFixed(2);
+            
+            // 剩余次数
+            document.getElementById('remainTimes').textContent = state.remainTimes;
+            
+            // 过期天数
+            if (state.expireTime) {
+                const now = new Date();
+                const diff = state.expireTime - now;
+                const days = Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+                document.getElementById('expireDays').textContent = days;
+            }
+            
+            // 已提现横幅
+            const withdrawnBanner = document.getElementById('withdrawnBanner');
+            if (state.isWithdrawn) {
+                withdrawnBanner.classList.add('active');
+            } else {
+                withdrawnBanner.classList.remove('active');
+            }
+            
+            // 临门一脚提示
+            const lastPushEl = document.getElementById('lastPush');
+            if (state.balance >= CONFIG.LAST_PUSH_THRESHOLD && 
+                state.balance < CONFIG.MIN_WITHDRAW && 
+                !state.isWithdrawn) {
+                lastPushEl.classList.add('active');
+                document.getElementById('lastPushAmount').textContent = (CONFIG.MIN_WITHDRAW - state.balance).toFixed(2);
+            } else {
+                lastPushEl.classList.remove('active');
+            }
+            
+            // 抽奖按钮状态
+            const spinBtn = document.getElementById('spinBtn');
+            const hasAvailablePrize = getAvailablePrizes().length > 0;
+            if (state.isSpinning) {
+                spinBtn.disabled = true;
+                spinBtn.textContent = '🎰 抽奖中...';
+            } else if (state.isWithdrawn) {
+                spinBtn.disabled = true;
+                spinBtn.textContent = '已提现';
+            } else if (!hasAvailablePrize) {
+                spinBtn.disabled = true;
+                spinBtn.textContent = '奖品已抽完';
+            } else if (state.remainTimes <= 0) {
+                spinBtn.disabled = true;
+                spinBtn.textContent = '暂无机会';
+            } else if (!state.isLogin) {
+                spinBtn.disabled = true;
+                spinBtn.textContent = '请先登录';
+            } else {
+                spinBtn.disabled = false;
+                spinBtn.textContent = '立即抽奖';
+            }
+            
+            // 重新渲染
+            renderRewardsList();
+            updateWheelGraySegments();
+        }
+        
+        // ==========================================
+        // 抽奖逻辑
+        // ==========================================
+
+        function getAvailablePrizes() {
+            if (state.isWithdrawn) return [];
+            return PRIZES.filter(prize => !state.claimedSegments.includes(prize.index));
+        }
+        
+        // 执行抽奖
+        function doSpin() {
+            // 防重复点击
+            if (state.isSpinning) return;
+            
+            // 检查登录
+            if (!state.isLogin) {
+                showModal('loginModal');
+                return;
+            }
+            
+            // 检查次数
+            if (state.remainTimes <= 0) {
+                showToast('暂无抽奖机会!');
+                return;
+            }
+            
+            // 检查是否已提现
+            if (state.isWithdrawn) {
+                showToast('您已提现成功!');
+                return;
+            }
+
+            if (getAvailablePrizes().length === 0) {
+                showToast('奖品已全部抽取!');
+                updateUI();
+                return;
+            }
+            
+            // 执行抽奖
+            executeSpin();
+        }
+        
+        // 执行抽奖动画
+        function executeSpin() {
+            state.isSpinning = true;
+            state.remainTimes--;
+            
+            const wheel = document.getElementById('wheel');
+            const spinBtn = document.getElementById('spinBtn');
+            const availablePrizes = getAvailablePrizes();
+            const targetPrize = availablePrizes[Math.floor(Math.random() * availablePrizes.length)];
+            
+            spinBtn.textContent = '🎰 抽奖中...';
+            spinBtn.disabled = true;
+            wheel.classList.add('spinning');
+            
+            // 从未中奖奖项中等概率抽取，已置灰奖项不会再中
+            const targetIndex = targetPrize.index;
+            const earnedAmount = targetPrize.amount;
+            
+            // 计算转盘停止角度
+            const segmentAngle = 360 / CONFIG.WHEEL_SEGMENTS;
+            const targetAngle = 30 + targetIndex * segmentAngle;
+            
+            // 保证顺时针旋转（多转几圈）
+            const extraRotations = CONFIG.EXTRA_ROTATIONS * 360;
+            const randomOffset = Math.random() * 20 - 10;
+            const targetRotation = (360 - targetAngle + randomOffset + 360) % 360;
+            const currentRotation = state.wheelRotation || 0;
+            const currentMod = ((currentRotation % 360) + 360) % 360;
+            const deltaRotation = (targetRotation - currentMod + 360) % 360;
+            const finalAngle = currentRotation + extraRotations + deltaRotation;
+            
+            // 执行旋转
+            wheel.style.transition = `transform ${CONFIG.SPIN_DURATION}ms cubic-bezier(0.17, 0.67, 0.12, 0.99)`;
+            wheel.style.transform = `rotate(${finalAngle}deg)`;
+            
+            // 定时显示结果
+            setTimeout(() => {
+                wheel.classList.remove('spinning');
+                wheel.style.transition = 'none';
+                state.isSpinning = false;
+                state.wheelRotation = finalAngle;
+                state.balance += earnedAmount;
+                state.totalSpins++;
+                if (!state.claimedSegments.includes(targetIndex)) {
+                    state.claimedSegments.push(targetIndex);
+                }
+                state.spinHistory.push({
+                    drawNo: state.totalSpins,
+                    segmentIndex: targetIndex,
+                    amount: earnedAmount,
+                    balanceAfter: state.balance,
+                    createdAt: new Date().toISOString(),
+                });
+                saveLocalState();
+                
+                // 检查是否达到提现门槛并触发
+                if (state.balance >= CONFIG.MIN_WITHDRAW) {
+                    triggerWithdraw();
+                } else {
+                    updateUI();
+                    showResult(earnedAmount, targetIndex);
+                }
+                
+                // 上报后端（预留）
+                recordSpinResult(targetIndex, earnedAmount);
+                
+            }, CONFIG.SPIN_DURATION);
+        }
+        
+        // 触发提现流程
+        function triggerWithdraw() {
+            state.isWithdrawn = true;
+            saveLocalState();
+            updateUI();
+            
+            // 显示提现成功弹窗
+            const modal = document.getElementById('resultModal');
+            const icon = document.getElementById('resultIcon');
+            const amountEl = document.getElementById('resultAmount');
+            const tip = document.getElementById('resultTip');
+            const btn1 = document.getElementById('resultBtn1');
+            const btn2 = document.getElementById('resultBtn2');
+            
+            icon.textContent = '🎊';
+            amountEl.textContent = '₱200!';
+            tip.textContent = '恭喜! 您已达到提现标准!';
+            btn1.style.display = 'none';
+            btn2.style.display = 'block';
+            btn2.textContent = '立即提现 →';
+            
+            showModal('resultModal');
+        }
+        
+        // 显示抽奖结果
+        function showResult(amount, segmentIndex) {
+            const modal = document.getElementById('resultModal');
+            const icon = document.getElementById('resultIcon');
+            const amountEl = document.getElementById('resultAmount');
+            const tip = document.getElementById('resultTip');
+            const btn1 = document.getElementById('resultBtn1');
+            const btn2 = document.getElementById('resultBtn2');
+            
+            icon.textContent = '🎉';
+            amountEl.textContent = `+₱${amount.toFixed(2)}`;
+            tip.textContent = segmentIndex === 5 
+                ? '随机奖励! 继续邀请好友吧~' 
+                : '恭喜获得此奖励!';
+            
+            btn1.style.display = 'block';
+            btn1.textContent = '太棒了!';
+            btn2.style.display = 'none';
+            
+            showModal('resultModal');
+        }
+        
+        // ==========================================
+        // 弹窗控制
+        // ==========================================
+        
+        function showModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+        
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+        
+        // 点击遮罩关闭
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                }
+            });
+        });
+        
+        // ==========================================
+        // 分享与邀请
+        // ==========================================
+        
+        function shareInvite() {
+            // TODO: 调用后端获取真实分享链接
+            const shareLink = 'https://yourapp.com/invite?code=USER_CODE';
+            const title = '幸运大转盘';
+            const content = `快来参与幸运大转盘，转一转赢取现金奖励！${shareLink}`;
+            
+            const called = callAppShareText(title, content, () => copyToClipboard(shareLink));
+            if (called) {
+                showToast('已唤起分享');
+            }
+        }
+
+        function detectOS() {
+            const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+            if (/android/i.test(userAgent)) return 'Android';
+            if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) return 'iOS';
+            return 'unknown';
+        }
+
+        function callAppShareText(title, content, fallback) {
+            const os = detectOS();
+            try {
+                if (os === 'Android') {
+                    const bridge = window.android || window.AndroidJsBridge;
+                    if (bridge && typeof bridge.shareText === 'function') {
+                        bridge.shareText(title, content);
+                        return true;
+                    }
+                }
+
+                if (os === 'iOS') {
+                    const appiosBridge = window.appios || window.webkit?.messageHandlers?.appios;
+                    if (appiosBridge && typeof appiosBridge.shareText === 'function') {
+                        appiosBridge.shareText(title, content);
+                        return true;
+                    }
+
+                    if (appiosBridge && typeof appiosBridge.postMessage === 'function') {
+                        appiosBridge.postMessage({
+                            method: 'shareText',
+                            args: [title, content],
+                            title,
+                            content,
+                        });
+                        return true;
+                    }
+
+                    const shareTextHandler = window.webkit?.messageHandlers?.shareText;
+                    if (shareTextHandler && typeof shareTextHandler.postMessage === 'function') {
+                        shareTextHandler.postMessage({ title, content });
+                        return true;
+                    }
+                }
+            } catch (error) {
+                console.log('调用 App 分享失败:', error);
+            }
+
+            if (typeof fallback === 'function') {
+                fallback();
+            } else {
+                copyToClipboard(content);
+            }
+            return false;
+        }
+        
+        function copyToClipboard(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('链接已复制!');
+                }).catch(() => fallbackCopyText(text));
+                return;
+            }
+
+            fallbackCopyText(text);
+        }
+
+        function fallbackCopyText(text) {
+            const input = document.createElement('input');
+            input.value = text;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            showToast('链接已复制!');
+        }
+        
+        // ==========================================
+        // 登录与提现跳转（预留）
+        // ==========================================
+        
+        function goLogin() {
+            // TODO: 跳转App登录页
+            console.log('跳转到登录页:', CONFIG.APP_LOGIN_PAGE);
+            closeModal('loginModal');
+            // window.location.href = CONFIG.APP_LOGIN_PAGE;
+        }
+        
+        function goWithdraw() {
+            // TODO: 跳转App提现页
+            console.log('跳转到提现页:', CONFIG.APP_WITHDRAW_PAGE);
+            closeModal('resultModal');
+            // window.location.href = CONFIG.APP_WITHDRAW_PAGE + '?amount=' + state.balance;
+        }
+        
+        // ==========================================
+        // 规则说明
+        // ==========================================
+        
+        function showRules() {
+            showModal('rulesModal');
+        }
+        
+        // ==========================================
+        // 后端接口对接（预留）
+        // ==========================================
+        
+        function recordSpinResult(segmentIndex, amount) {
+            // TODO: 调用 CONFIG.API_WHEEL_DRAW 上报抽奖结果
+            console.log('抽奖结果上报:', {
+                segmentIndex,
+                amount,
+                balance: state.balance,
+                remainTimes: state.remainTimes,
+                totalSpins: state.totalSpins
+            });
+        }
+        
+        function fetchUserInfo() {
+            // 暂不走接口；页面重新可见时同步本地缓存，兼容多页面打开的场景
+            loadLocalState();
+            checkLoginStatus();
+            updateUI();
+            // TODO: 后续接入 CONFIG.API_WHEEL_INFO 获取用户信息
+            /*
+            fetch(CONFIG.API_WHEEL_INFO, {
+                headers: { 'Authorization': 'token' }
+            }).then(res => res.json()).then(data => {
+                state.balance = data.balance;
+                state.remainTimes = data.remainTimes;
+                state.totalSpins = data.totalSpins || 0;
+                state.claimedSegments = data.claimedSegments || [];
+                state.spinHistory = data.spinHistory || [];
+                state.isWithdrawn = data.isWithdrawn || false;
+                state.isLogin = true;
+                updateUI();
+            });
+            */
+        }
+        
+        // ==========================================
+        // 工具函数
+        // ==========================================
+        
+        function throttle(fn, delay) {
+            let last = 0;
+            return function(...args) {
+                const now = Date.now();
+                if (now - last >= delay) {
+                    last = now;
+                    fn.apply(this, args);
+                }
+            };
+        }
+        
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 100px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0,0,0,0.8);
+                color: white;
+                padding: 10px 20px;
+                border-radius: 20px;
+                font-size: 0.9rem;
+                z-index: 2000;
+            `;
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+        
+        // ==========================================
+        // 页面生命周期
+        // ==========================================
+        
+        function onVisibilityChange() {
+            if (document.hidden) {
+                // 页面隐藏时可暂停
+            } else {
+                // 页面可见时刷新状态
+                fetchUserInfo();
+            }
+        }
+        
+        window.addEventListener('beforeunload', function() {
+            // 清理
+        });
+        
+        // ==========================================
+        // 测试工具
+        // ==========================================
+
+        // 重置状态（清除数据，重新测试）
+        function resetForTest() {
+            if (!confirm('确定清除所有数据重置吗？这将恢复到初始状态。')) {
+                return;
+            }
+            // 重置状态
+            state = {
+                isLogin: true,
+                balance: 0,
+                totalSpins: 0,
+                remainTimes: CONFIG.DEFAULT_REMAIN_TIMES,
+                isSpinning: false,
+                claimedSegments: [],
+                spinHistory: [],
+                isWithdrawn: false,
+                expireTime: null,
+                wheelRotation: 0,
+            };
+            // 设置过期时间
+            localStorage.removeItem(CONFIG.STORAGE_KEY);
+            setExpireTime();
+            // 重置转盘角度
+            const wheel = document.getElementById('wheel');
+            wheel.style.transition = 'none';
+            wheel.style.transform = 'rotate(0deg)';
+            saveLocalState();
+            // 更新UI
+            updateUI();
+            showToast('已重置为初始状态，可以重新抽奖测试');
+        }
+
+        // ==========================================
+        // 启动
+        // ==========================================
+        
+        init();
+        
+    </script>
+</body>
+</html>
